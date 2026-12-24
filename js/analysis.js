@@ -44,6 +44,8 @@ const CINASAnalysis = (() => {
       const tgt = e.target.id || e.target;
       outEdges[src].push(tgt);
       inEdges[tgt].push(src);
+      outEdges[tgt].push(src);
+      inEdges[src].push(tgt);
     });
 
     // Initialise
