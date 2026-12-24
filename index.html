@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>CINAS — Criminal Intelligence Network Analysis System</title>
-  <meta name="description" content="An advanced criminal intelligence tool that reads case documents, extracts entities, resolves identities, and maps criminal networks with blockchain-verified audit trails.">
+  <meta name="description" content="An advanced criminal intelligence tool that reads case documents, extracts entities, resolves identities, and maps criminal networks with a local hash-chained audit log.">
 
   <!-- CSS -->
   <link rel="stylesheet" href="css/main.css">
@@ -32,7 +32,7 @@
 
       <div class="case-badge">
         <span class="case-badge-label">Active Case</span>
-        <div class="case-badge-value" id="case-badge-number">FIR/2024/MH/0047</div>
+        <div class="case-badge-value" id="case-badge-number">Not set</div>
       </div>
     </div>
 
@@ -42,7 +42,7 @@
     <div class="sidebar-footer">
       <div class="system-status">
         <div class="status-dot"></div>
-        <span>System online · All processing local</span>
+        <span>Documents are processed in this browser</span>
       </div>
     </div>
   </aside>
@@ -67,10 +67,10 @@
           🕸️ <strong id="tb-nodes">0</strong> nodes
         </div>
         <div class="topbar-stat" style="color:var(--accent-secondary)">
-          ⚠️ <strong>OPERATION REDWEB</strong>
+          ⚠️ <strong>Unverified leads</strong>
         </div>
         <div class="topbar-stat" style="color:var(--accent-success)">
-          🔐 Chain Intact
+          🔐 See Audit Trail
         </div>
       </div>
     </header>
@@ -84,7 +84,7 @@
 
 <!-- ========== SCRIPTS ========== -->
 <!-- Demo data (must load first) -->
-<script src="data/demo_case.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/5.1.1/tesseract.min.js"></script>
 
 <!-- Modules (order matters: audit ← extract ← resolve ← analysis ← graph ← ingest ← app) -->
 <script src="js/audit.js"></script>
@@ -93,6 +93,7 @@
 <script src="js/analysis.js"></script>
 <script src="js/graph.js"></script>
 <script src="js/ingest.js"></script>
+<script src="js/real.js"></script>
 <script src="js/app.js"></script>
 
 </body>
