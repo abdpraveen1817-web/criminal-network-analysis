@@ -140,3 +140,28 @@ const CINASPages = (() => {
   }
   return { path, leads, report, search, ask };
 })();
+
+// Moving network background
+(() => {
+  const c = document.createElement('canvas'), x = c.getContext('2d'); c.id = 'net-bg'; c.setAttribute('aria-hidden', 'true');
+  document.body.prepend(c);
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const dots = Array.from({ length: innerWidth < 700 ? 30 : 65 }, () => ({ x: Math.random(), y: Math.random(), dx: (Math.random() - .5) / 2500, dy: (Math.random() - .5) / 2500 }));
+  const size = () => { c.width = innerWidth; c.height = innerHeight; };
+  function frame() {
+    x.clearRect(0, 0, c.width, c.height);
+    dots.forEach((d, i) => {
+      d.x += d.dx; d.y += d.dy;
+      if (d.x < 0 || d.x > 1) d.dx *= -1;
+      if (d.y < 0 || d.y > 1) d.dy *= -1;
+      const px = d.x * c.width, py = d.y * c.height;
+      x.fillStyle = 'rgba(94,234,212,.55)'; x.beginPath(); x.arc(px, py, 2, 0, 7); x.fill();
+      dots.slice(i + 1).forEach(e => {
+        const far = Math.hypot(px - e.x * c.width, py - e.y * c.height);
+        if (far < 150) { x.strokeStyle = `rgba(138,180,255,${.25 * (1 - far / 150)})`; x.beginPath(); x.moveTo(px, py); x.lineTo(e.x * c.width, e.y * c.height); x.stroke(); }
+      });
+    });
+    if (!still) requestAnimationFrame(frame);
+  }
+  addEventListener('resize', () => { size(); if (still) frame(); }); size(); frame();
+})();
