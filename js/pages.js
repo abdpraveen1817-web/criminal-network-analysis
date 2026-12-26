@@ -84,22 +84,33 @@ const CINASPages = (() => {
     card.append(input, list); box.append(card, out);
   }
   function ask(box) {
-    header(box, 'Ask documents', 'Ask a question. You get the passages that match best, with their source. Nothing is sent to a server.');
-    const card = make('div', null, 'page-card'), input = make('input'), btn = make('button', 'Find answer', 'btn btn-primary'), out = make('div');
+    header(box, 'Ask documents', 'Answers come from your documents. The matching passages are sent to an AI service, so use sample data only unless you are authorised.');
+    const card = make('div', null, 'page-card'), input = make('input'), btn = make('button', 'Get answer', 'btn btn-primary'), out = make('div');
+    const pass = make('input'); pass.type = 'password'; pass.placeholder = 'Passcode'; pass.style.cssText = 'padding:8px;font:inherit;margin-right:8px';
     input.placeholder = 'Who was seen with the vehicle?'; input.style.cssText = 'width:100%;padding:8px;font:inherit;margin-bottom:8px';
     const skip = new Set('a an the is was were are of to in on at and or who what when where which did does with for by'.split(' '));
     const words = s => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => !skip.has(w));
-    btn.onclick = () => {
+    btn.onclick = async () => {
+      if (!input.value.trim()) return;
       out.textContent = '';
       const docs = CINASPassages().map(p => ({ ...p, w: words(p.text) })), q = [...new Set(words(input.value))];
       const weight = new Map(q.map(t => [t, Math.log(1 + docs.length / (1 + docs.filter(d => d.w.includes(t)).length))]));
       const hits = docs.map(d => ({ ...d, score: q.reduce((sum, t) => { const n = d.w.filter(w => w === t).length; return sum + weight.get(t) * n / (n + 1); }, 0) }))
-        .filter(d => d.score > 0).sort((a, b) => b.score - a.score).slice(0, 3);
-      if (!hits.length) return out.append(make('div', docs.length ? 'Nothing in the documents matches that.' : 'Upload documents first.', 'page-card'));
-      hits.forEach(h => { const c = make('div', null, 'page-card'); c.append(make('strong', `${h.doc}, page ${h.page}`), make('p', h.text.slice(0, 500))); out.append(c); });
+        .sort((a, b) => b.score - a.score).slice(0, 6);
+      if (!hits.length) return out.append(make('div', 'Upload documents first.', 'page-card'));
+      const answer = make('div', '⏳ Writing the answer…', 'page-card'); answer.style.whiteSpace = 'pre-wrap'; out.append(answer); btn.disabled = true;
+      hits.forEach((h, i) => { const c = make('div', null, 'page-card'); c.append(make('strong', `[${i + 1}] ${h.doc}, page ${h.page}`), make('p', h.text.slice(0, 500))); out.append(c); });
+      try {
+        const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ question: input.value, passcode: pass.value, passages: hits.map(h => ({ doc: h.doc, page: h.page, text: h.text })) }) });
+        const data = await r.json();
+        answer.textContent = data.answer || data.error;
+        if (data.answer) CINASAudit.record('AI_QUESTION', { question: input.value });
+      } catch (e) { answer.textContent = 'Could not get an answer. Check that api/ask.js is deployed.'; }
+      btn.disabled = false;
     };
     input.onkeydown = e => { if (e.key === 'Enter') btn.click(); };
-    card.append(input, btn); box.append(card, out);
+    card.append(input, pass, btn); box.append(card, out);
   }
   return { path, leads, report, search, ask };
 })();
