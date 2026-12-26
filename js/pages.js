@@ -1,6 +1,8 @@
 // Extra screens: Find a connection, Leads, Case report
 const CINASPages = (() => {
-  const verdicts = new Map(); // kept until the page is reloaded
+  const load = k => { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } };
+  const store = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+  const verdicts = new Map(load('cinas-verdicts'));
   const make = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
   const header = (box, title, desc) => { box.append(make('div', title, 'panel-title'), make('p', desc, 'panel-desc')); };
   function data() {
@@ -41,7 +43,7 @@ const CINASPages = (() => {
       card.append(make('strong', k), state, make('br'));
       ['Confirmed', 'Rejected'].forEach(v => {
         const b = make('button', v === 'Confirmed' ? 'Confirm' : 'Reject', 'btn btn-secondary btn-sm');
-        b.onclick = async () => { verdicts.set(k, v); state.textContent = '  ' + v; await CINASAudit.record('LEAD_REVIEW', { link: k, verdict: v }); };
+        b.onclick = async () => { verdicts.set(k, v); store('cinas-verdicts', [...verdicts]); state.textContent = '  ' + v; await CINASAudit.record('LEAD_REVIEW', { link: k, verdict: v }); };
         card.append(b, ' ');
       });
       box.append(card);
@@ -57,7 +59,10 @@ const CINASPages = (() => {
       ...top.map(n => `- ${n}: ${count(n)} links`), '', 'Confirmed leads:',
       ...links.map(key).filter(k => verdicts.get(k) === 'Confirmed').map(k => '- ' + k)].join('\n');
     btn.onclick = () => navigator.clipboard.writeText(text.value).then(() => btn.textContent = 'Copied');
-    card.append(text, btn); box.append(card);
+    const print = make('button', 'Save as PDF', 'btn btn-secondary'), clear = make('button', 'Clear case', 'btn btn-secondary'), page = make('pre', text.value, 'print-only');
+    print.onclick = () => { page.textContent = text.value; window.print(); };
+    clear.onclick = () => { if (confirm('Delete the saved documents, chat and lead decisions from this device?')) CINASClear(); };
+    card.append(text, btn, ' ', print, ' ', clear); box.append(card, page);
   }
   function search(box) {
     header(box, 'Search', 'Type a name, phone number or vehicle to see its links and where it is mentioned.');
@@ -83,15 +88,27 @@ const CINASPages = (() => {
     };
     card.append(input, list); box.append(card, out);
   }
-  const chat = []; // questions and answers, kept until reload
+  const chat = load('cinas-chat');
   let passcode = '';
 
   function bubble({ q, a, hits }) {
     const turn = make('div', null, 'turn');
     const sources = make('details');
     sources.append(make('summary', `Show ${hits.length} source passages`));
-    hits.forEach((h, i) => sources.append(make('p', `[${i + 1}] ${h.doc}, page ${h.page}: ${h.text.slice(0, 400)}`)));
-    turn.append(make('div', q, 'ask-q'), make('div', a, 'ask-a'), sources);
+    const items = hits.map((h, i) => make('p', `[${i + 1}] ${h.doc}, page ${h.page}: ${h.text}`));
+    sources.append(...items);
+    const answer = make('div', null, 'ask-a');
+    a.split(/(\[\d+(?:,\s*\d+)*\])/).forEach(part => {
+      if (!/^\[[\d,\s]+\]$/.test(part)) return answer.append(part);
+      part.match(/\d+/g).forEach(n => {
+        const target = items[n - 1];
+        if (!target) return answer.append(`[${n}]`);
+        const cite = make('button', n, 'cite'); cite.setAttribute('aria-label', 'Show source ' + n);
+        cite.onclick = () => { sources.open = true; items.forEach(p => p.classList.toggle('hit', p === target)); target.scrollIntoView({ block: 'center' }); };
+        answer.append(cite);
+      });
+    });
+    turn.append(make('div', q, 'ask-q'), answer, sources);
     return turn;
   }
 
@@ -101,7 +118,7 @@ const CINASPages = (() => {
     const fresh = make('button', '+ New chat', 'new-chat');
     hello.append(make('h2', 'What do you want to know about this case?'), chips);
     hello.hidden = chat.length > 0;
-    fresh.onclick = () => { chat.length = 0; log.textContent = ''; hello.hidden = false; };
+    fresh.onclick = () => { chat.length = 0; store('cinas-chat', chat); log.textContent = ''; hello.hidden = false; };
     const bar = make('div', null, 'ask-bar'), input = make('textarea'), pass = make('input'), btn = make('button', '↑', 'send');
     input.rows = 1; btn.setAttribute('aria-label', 'Send');
     input.placeholder = 'Message your documents…'; input.setAttribute('aria-label', 'Question');
@@ -115,7 +132,7 @@ const CINASPages = (() => {
     btn.onclick = async () => {
       const q = input.value.trim();
       if (!q || btn.disabled) return;
-      const docs = CINASPassages().map(p => ({ ...p, w: words(p.text) })), terms = [...new Set(words(q))];
+      const docs = CINASPassages().map(p => ({ ...p, w: words(p.text) })), terms = [...new Set(words(q + ' ' + (chat.at(-1)?.q || '')))];
       const weight = new Map(terms.map(t => [t, Math.log(1 + docs.length / (1 + docs.filter(d => d.w.includes(t)).length))]));
       const hits = docs.map(d => ({ doc: d.doc, page: d.page, text: d.text, score: terms.reduce((sum, t) => { const n = d.w.filter(w => w === t).length; return sum + weight.get(t) * n / (n + 1); }, 0) }))
         .sort((x, y) => y.score - x.score).slice(0, 6);
@@ -126,10 +143,10 @@ const CINASPages = (() => {
       let view = bubble(turn); log.append(view); view.scrollIntoView(); btn.disabled = true; passcode = pass.value; input.value = '';
       try {
         const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
-          body: JSON.stringify({ question: q, passcode, passages: hits.map(({ doc, page, text }) => ({ doc, page, text })) }) });
+          body: JSON.stringify({ question: q, passcode, history: chat.slice(-3).map(t => ({ q: t.q, a: t.a })), passages: hits.map(({ doc, page, text }) => ({ doc, page, text })) }) });
         const data = await r.json();
         turn.a = data.answer || data.error || 'No answer was returned.';
-        if (data.answer) { chat.push(turn); CINASAudit.record('AI_QUESTION', { question: q }); }
+        if (data.answer) { chat.push(turn); store('cinas-chat', chat.slice(-20)); CINASAudit.record('AI_QUESTION', { question: q }); }
       } catch (e) { turn.a = 'Could not get an answer (' + e.name + '). Check the Vercel logs.'; }
       const done = bubble(turn); view.replaceWith(done); done.scrollIntoView(); btn.disabled = false;
     };
@@ -138,7 +155,22 @@ const CINASPages = (() => {
     thread.append(hello, log); bar.append(input, pass, btn); foot.append(bar, note);
     wrap.append(fresh, thread, foot); box.append(wrap);
   }
-  return { path, leads, report, search, ask };
+  function timeline(box) {
+    header(box, 'Timeline', 'Dated passages in order. Dates like 12/03/2026 are read as day/month/year. Check each source.');
+    const months = 'jan feb mar apr may jun jul aug sep oct nov dec'.split(' '), events = [];
+    const rx = /\b(\d{4})-(\d\d)-(\d\d)\b|\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})\b|\b(\d{1,2})[ -](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*[ ,-]+(\d{4})\b/gi;
+    CINASPassages().forEach(p => [...p.text.matchAll(rx)].forEach(m => {
+      const [y, mo, d] = m[1] ? [m[1], m[2], m[3]] : m[4] ? [m[6], m[5], m[4]] : [m[9], months.indexOf(m[8].toLowerCase()) + 1, m[7]];
+      if (mo < 1 || mo > 12 || d < 1 || d > 31) return;
+      events.push({ key: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, label: m[0], src: `${p.doc}, page ${p.page}`,
+        text: p.text.slice(Math.max(0, m.index - 100), m.index + 200) });
+    }));
+    if (!events.length) return box.append(make('div', 'No dates found. Upload documents that contain dates.', 'page-card'));
+    events.sort((a, b) => a.key.localeCompare(b.key)).forEach(e => {
+      const c = make('div', null, 'page-card'); c.append(make('strong', e.label), make('p', e.text), make('small', e.src)); box.append(c);
+    });
+  }
+  return { path, leads, report, search, ask, timeline };
 })();
 
 // Moving network background
