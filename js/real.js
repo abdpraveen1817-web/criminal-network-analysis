@@ -141,6 +141,11 @@ function graph(){
 window.DEMO_CASE={name:'Uploaded case',caseNumber:'Not set',district:'Not set',status:'Under review',
   documents:[],mergeCandidates:[],auditLedger:[],get graphData(){return graph()}};
 
+window.CINASMentions=name=>{
+  const e=[...ents.values()].find(e=>clean(e.label)===name);
+  return e?blocks.filter(b=>[...e.variants].some(v=>rx(v).test(b.text))).map(b=>b.doc+': '+b.text.slice(0,240)):[];
+};
+
 async function load(list,listEl,done){
   for(const f of list){
     try{
