@@ -24,6 +24,7 @@ const CINASApp = (() => {
     network: { label: 'Network map', icon: '🕸️' },
     ask: { label: 'Ask documents', icon: '💬' },
     search: { label: 'Search', icon: '🔎' },
+    timeline: { label: 'Timeline', icon: '🗓️' },
     path: { label: 'Find a connection', icon: '🔗' },
     leads: { label: 'Leads', icon: '⚠️' },
     analysis: { label: 'Analysis', icon: '📊' },
@@ -65,6 +66,7 @@ const CINASApp = (() => {
       case 'audit': renderAudit(content); break;
       case 'ask': CINASPages.ask(content); break;
       case 'search': CINASPages.search(content); break;
+      case 'timeline': CINASPages.timeline(content); break;
       case 'path': CINASPages.path(content); break;
       case 'leads': CINASPages.leads(content); break;
       case 'report': CINASPages.report(content); break;
