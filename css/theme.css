@@ -1,4 +1,4 @@
-\@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
 /* Dark theme. Delete the <link> in index.html to undo. */
 :root{--bg-base:#070b14;--bg-surface:#0c1220cc;--bg-elevated:#182238;--bg-card:#111a2dd9;--bg-card-hover:#1a2540;--bg-input:#0e1526;
 --text-primary:#edf2ff;--text-secondary:#a9b6d0;--text-muted:#7f8cab;--text-accent:#5eead4;--border-subtle:#93a8e022;--border-moderate:#93a8e044;--accent-tertiary:#5eead4}
