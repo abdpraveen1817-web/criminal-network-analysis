@@ -1,9 +1,22 @@
-/* Light workspace theme with a navy menu. Delete the <link> in index.html to undo. */
-:root{--bg-base:#eef1f4;--bg-surface:#fff;--bg-elevated:#e6ebf0;--bg-card:#fff;--bg-card-hover:#f3f6f9;--bg-input:#fff;
---text-primary:#17212b;--text-secondary:#465361;--text-muted:#66737f;--text-accent:#1d6f93;--border-subtle:#d3dae1;--border-moderate:#b9c3cd;
---accent-tertiary:#1d6f93;--accent-success:#1c7c3c;--accent-secondary:#a85a12;--accent-warning:#806000}
+@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+/* Dark theme. Delete the <link> in index.html to undo. */
+:root{--bg-base:#070b14;--bg-surface:#0c1220cc;--bg-elevated:#182238;--bg-card:#111a2dd9;--bg-card-hover:#1a2540;--bg-input:#0e1526;
+--text-primary:#edf2ff;--text-secondary:#a9b6d0;--text-muted:#7f8cab;--text-accent:#5eead4;--border-subtle:#93a8e022;--border-moderate:#93a8e044;--accent-tertiary:#5eead4}
 body::before,body::after{display:none}
-#sidebar{--bg-surface:#14283b;--bg-elevated:#ffffff1a;--bg-card:#ffffff12;--text-primary:#fff;--text-secondary:#d8e3ee;--text-muted:#a9bac9;--border-subtle:#ffffff1f}
+body,button,input,textarea,select{font-family:Manrope,system-ui,sans-serif!important}
+h1,h2,.panel-title,.card-title,.logo-text,.stat-value,.topbar-breadcrumb span{font-family:Sora,system-ui,sans-serif!important;letter-spacing:-.01em}
+body{font-size:15px;line-height:1.6}.nav-label{font-size:14px}.panel-desc{font-size:14px}
+#net-bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#sidebar,#topbar{backdrop-filter:blur(8px)}
+.nav-item{transition:background .2s,transform .2s}.nav-item:hover{transform:translateX(4px)}
+.nav-item.active{background:linear-gradient(90deg,#5eead433,transparent)!important}
+.card,.stat-card,.page-card{transition:transform .2s,border-color .2s}
+.card:hover,.stat-card:hover,.page-card:hover{transform:translateY(-2px);border-color:#5eead466}
+#content>*{animation:rise .35s ease both}.turn{animation:rise .3s ease both}
+@keyframes rise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hello h2{background:linear-gradient(90deg,#5eead4,#8ab4ff,#c4a1ff,#5eead4);background-size:300%;-webkit-background-clip:text;background-clip:text;color:transparent!important;animation:shine 8s linear infinite}
+@keyframes shine{to{background-position:300%}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .nav-step,.panel-eyebrow{display:none}
 #content[data-panel=network]{--bg-base:#080b10;--bg-surface:#0d1117;--bg-elevated:#131920;--bg-card:#1a2232;--bg-card-hover:#1f2b3e;--bg-input:#111827;--text-primary:#e8edf5;--text-secondary:#8899aa;--text-muted:#8290a3;--border-subtle:#ffffff14;--border-moderate:#ffffff24;background:#080b10;color:#e8edf5}
 .page-card{background:var(--bg-card);border:1px solid var(--border-subtle);border-radius:8px;padding:16px;margin-bottom:12px;color:var(--text-primary)}
@@ -15,7 +28,7 @@ body::before,body::after{display:none}
 /* Polish */
 .card,.stat-card,.page-card{box-shadow:0 2px 10px #14283b12;border-radius:12px}
 .btn{border-radius:8px}
-#content[data-panel=ask]{padding:0!important;overflow:hidden;background:var(--bg-surface)}
+#content[data-panel=ask]{padding:0!important;overflow:hidden}
 .ask{height:100%;display:flex;flex-direction:column}
 .new-chat{align-self:flex-end;margin:10px 16px 0;font:inherit;font-size:13px;padding:6px 12px;border:1px solid var(--border-moderate);border-radius:8px;background:none;color:var(--text-primary);cursor:pointer}
 .thread{flex:1;min-height:0;overflow-y:auto;padding:16px}
@@ -32,7 +45,7 @@ body::before,body::after{display:none}
 .ask-bar textarea,.ask-bar input{font:inherit;border:0;outline:0;background:none;color:var(--text-primary);padding:8px 0}
 .ask-bar textarea{flex:1;min-width:0;resize:none;field-sizing:content;max-height:140px}
 .ask-bar input.pass{width:100px;border-left:1px solid var(--border-moderate);padding-left:10px}
-.ask-bar:focus-within{border-color:#14283b}
-.send{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#14283b;color:#fff;font-size:18px;cursor:pointer}.send:disabled{opacity:.4}
+.ask-bar:focus-within{border-color:#5eead4}
+.send{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#5eead4;color:#06221d;font-size:18px;cursor:pointer}.send:disabled{opacity:.4}
 .note{text-align:center;font-size:11px;color:var(--text-muted);margin:8px 0 0}
 #upload-status{top:70px;bottom:auto!important}
