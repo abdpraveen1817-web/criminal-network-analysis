@@ -83,34 +83,60 @@ const CINASPages = (() => {
     };
     card.append(input, list); box.append(card, out);
   }
+  const chat = []; // questions and answers, kept until reload
+  let passcode = '';
+
+  function bubble({ q, a, hits }) {
+    const turn = make('div', null, 'turn');
+    const sources = make('details');
+    sources.append(make('summary', `Show ${hits.length} source passages`));
+    hits.forEach((h, i) => sources.append(make('p', `[${i + 1}] ${h.doc}, page ${h.page}: ${h.text.slice(0, 400)}`)));
+    turn.append(make('div', q, 'ask-q'), make('div', a, 'ask-a'), sources);
+    return turn;
+  }
+
   function ask(box) {
-    header(box, 'Ask documents', 'Answers come from your documents. The matching passages are sent to an AI service, so use sample data only unless you are authorised.');
-    const card = make('div', null, 'page-card'), input = make('input'), btn = make('button', 'Get answer', 'btn btn-primary'), out = make('div');
-    const pass = make('input'); pass.type = 'password'; pass.placeholder = 'Passcode'; pass.style.cssText = 'padding:8px;font:inherit;margin-right:8px';
-    input.placeholder = 'Who was seen with the vehicle?'; input.style.cssText = 'width:100%;padding:8px;font:inherit;margin-bottom:8px';
+    const wrap = make('div', null, 'ask'), log = make('div'), chips = make('div', null, 'chips');
+    const hello = make('div', null, 'hello'), note = make('p', 'Passages are sent to an AI service. Use sample data only.', 'note');
+    const fresh = make('button', '+ New chat', 'new-chat');
+    hello.append(make('h2', 'What do you want to know about this case?'), chips);
+    hello.hidden = chat.length > 0;
+    fresh.onclick = () => { chat.length = 0; log.textContent = ''; hello.hidden = false; };
+    const bar = make('div', null, 'ask-bar'), input = make('textarea'), pass = make('input'), btn = make('button', '↑', 'send');
+    input.rows = 1; btn.setAttribute('aria-label', 'Send');
+    input.placeholder = 'Message your documents…'; input.setAttribute('aria-label', 'Question');
+    pass.type = 'password'; pass.placeholder = 'Passcode'; pass.value = passcode; pass.className = 'pass';
     const skip = new Set('a an the is was were are of to in on at and or who what when where which did does with for by'.split(' '));
     const words = s => (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).filter(w => !skip.has(w));
+    chat.forEach(t => log.append(bubble(t)));
+    ['Summarise this case', 'Who is mentioned, and in what role?', 'Which names may be the same person?'].forEach(q => {
+      const c = make('button', q); c.onclick = () => { input.value = q; btn.click(); }; chips.append(c);
+    });
     btn.onclick = async () => {
-      if (!input.value.trim()) return;
-      out.textContent = '';
-      const docs = CINASPassages().map(p => ({ ...p, w: words(p.text) })), q = [...new Set(words(input.value))];
-      const weight = new Map(q.map(t => [t, Math.log(1 + docs.length / (1 + docs.filter(d => d.w.includes(t)).length))]));
-      const hits = docs.map(d => ({ ...d, score: q.reduce((sum, t) => { const n = d.w.filter(w => w === t).length; return sum + weight.get(t) * n / (n + 1); }, 0) }))
-        .sort((a, b) => b.score - a.score).slice(0, 6);
-      if (!hits.length) return out.append(make('div', 'Upload documents first.', 'page-card'));
-      const answer = make('div', '⏳ Writing the answer…', 'page-card'); answer.style.whiteSpace = 'pre-wrap'; out.append(answer); btn.disabled = true;
-      hits.forEach((h, i) => { const c = make('div', null, 'page-card'); c.append(make('strong', `[${i + 1}] ${h.doc}, page ${h.page}`), make('p', h.text.slice(0, 500))); out.append(c); });
+      const q = input.value.trim();
+      if (!q || btn.disabled) return;
+      const docs = CINASPassages().map(p => ({ ...p, w: words(p.text) })), terms = [...new Set(words(q))];
+      const weight = new Map(terms.map(t => [t, Math.log(1 + docs.length / (1 + docs.filter(d => d.w.includes(t)).length))]));
+      const hits = docs.map(d => ({ doc: d.doc, page: d.page, text: d.text, score: terms.reduce((sum, t) => { const n = d.w.filter(w => w === t).length; return sum + weight.get(t) * n / (n + 1); }, 0) }))
+        .sort((x, y) => y.score - x.score).slice(0, 6);
+      if (!hits.length) { log.textContent = 'Upload a document in Documents first.'; return; }
+      if (!chat.length) log.textContent = '';
+      hello.hidden = true;
+      const turn = { q, a: '⏳ Writing the answer…', hits };
+      let view = bubble(turn); log.append(view); view.scrollIntoView(); btn.disabled = true; passcode = pass.value; input.value = '';
       try {
-        const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' },
-          body: JSON.stringify({ question: input.value, passcode: pass.value, passages: hits.map(h => ({ doc: h.doc, page: h.page, text: h.text })) }) });
+        const r = await fetch('/api/ask', { method: 'POST', headers: { 'content-type': 'application/json' }, signal: AbortSignal.timeout(20000),
+          body: JSON.stringify({ question: q, passcode, passages: hits.map(({ doc, page, text }) => ({ doc, page, text })) }) });
         const data = await r.json();
-        answer.textContent = data.answer || data.error;
-        if (data.answer) CINASAudit.record('AI_QUESTION', { question: input.value });
-      } catch (e) { answer.textContent = 'Could not get an answer. Check that api/ask.js is deployed.'; }
-      btn.disabled = false;
+        turn.a = data.answer || data.error || 'No answer was returned.';
+        if (data.answer) { chat.push(turn); CINASAudit.record('AI_QUESTION', { question: q }); }
+      } catch (e) { turn.a = 'Could not get an answer (' + e.name + '). Check the Vercel logs.'; }
+      const done = bubble(turn); view.replaceWith(done); done.scrollIntoView(); btn.disabled = false;
     };
-    input.onkeydown = e => { if (e.key === 'Enter') btn.click(); };
-    card.append(input, pass, btn); box.append(card, out);
+    input.onkeydown = e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); btn.click(); } };
+    const thread = make('div', null, 'thread'), foot = make('div', null, 'foot');
+    thread.append(hello, log); bar.append(input, pass, btn); foot.append(bar, note);
+    wrap.append(fresh, thread, foot); box.append(wrap);
   }
   return { path, leads, report, search, ask };
 })();
