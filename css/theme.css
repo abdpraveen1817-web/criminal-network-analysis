@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
+\@import url('https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Manrope:wght@400;500;600;700&display=swap');
 /* Dark theme. Delete the <link> in index.html to undo. */
 :root{--bg-base:#070b14;--bg-surface:#0c1220cc;--bg-elevated:#182238;--bg-card:#111a2dd9;--bg-card-hover:#1a2540;--bg-input:#0e1526;
 --text-primary:#edf2ff;--text-secondary:#a9b6d0;--text-muted:#7f8cab;--text-accent:#5eead4;--border-subtle:#93a8e022;--border-moderate:#93a8e044;--accent-tertiary:#5eead4}
@@ -49,3 +49,7 @@ body{font-size:15px;line-height:1.6}.nav-label{font-size:14px}.panel-desc{font-s
 .send{width:38px;height:38px;flex:none;border:0;border-radius:50%;background:#5eead4;color:#06221d;font-size:18px;cursor:pointer}.send:disabled{opacity:.4}
 .note{text-align:center;font-size:11px;color:var(--text-muted);margin:8px 0 0}
 #upload-status{top:70px;bottom:auto!important}
+.cite{font:inherit;font-size:11px;margin:0 2px;padding:0 6px;border-radius:999px;border:1px solid #5eead4;background:none;color:#5eead4;cursor:pointer;vertical-align:super;line-height:1.5}
+.turn details p.hit{background:#5eead422;border-left:3px solid #5eead4;padding:6px 10px}
+.print-only{display:none}
+@media print{body *{visibility:hidden}.print-only,.print-only *{visibility:visible}.print-only{display:block;position:fixed;inset:0;white-space:pre-wrap;color:#000;background:#fff}#app,#content,#main-area{overflow:visible;height:auto}}
