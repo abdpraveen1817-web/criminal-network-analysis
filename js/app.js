@@ -22,6 +22,7 @@ const CINASApp = (() => {
     extract: { label: 'Entities found', icon: '🔍' },
     resolve: { label: 'Duplicate names', icon: '🧩' },
     network: { label: 'Network map', icon: '🕸️' },
+    search: { label: 'Search', icon: '🔎' },
     path: { label: 'Find a connection', icon: '🔗' },
     leads: { label: 'Leads', icon: '⚠️' },
     analysis: { label: 'Analysis', icon: '📊' },
@@ -61,6 +62,7 @@ const CINASApp = (() => {
       case 'network': renderNetwork(content); break;
       case 'analysis': renderAnalysis(content); break;
       case 'audit': renderAudit(content); break;
+      case 'search': CINASPages.search(content); break;
       case 'path': CINASPages.path(content); break;
       case 'leads': CINASPages.leads(content); break;
       case 'report': CINASPages.report(content); break;
@@ -74,7 +76,6 @@ const CINASApp = (() => {
         <div class="panel-title-group">
           <div class="panel-eyebrow">🎯 Case Overview</div>
           <div class="panel-title">${DEMO_CASE.name}</div>
-          <div class="panel-desc">Case No: <span class="mono">${DEMO_CASE.caseNumber}</span> · District: ${DEMO_CASE.district} · Status: <span style="color:var(--accent-secondary)">${DEMO_CASE.status}</span></div>
         </div>
         <div style="display:flex;gap:8px">
           <button class="btn btn-secondary" onclick="CINASApp.loadDemo()">⚡ Load Demo Case</button>
