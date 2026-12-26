@@ -59,5 +59,29 @@ const CINASPages = (() => {
     btn.onclick = () => navigator.clipboard.writeText(text.value).then(() => btn.textContent = 'Copied');
     card.append(text, btn); box.append(card);
   }
-  return { path, leads, report };
+  function search(box) {
+    header(box, 'Search', 'Type a name, phone number or vehicle to see its links and where it is mentioned.');
+    const { names, links } = data();
+    const input = make('input'), list = make('datalist'), card = make('div', null, 'page-card'), out = make('div');
+    input.placeholder = names.length ? 'Start typing…' : 'Upload documents first';
+    input.setAttribute('list', 'entity-names'); list.id = 'entity-names';
+    input.style.cssText = 'width:100%;padding:8px;font:inherit';
+    names.forEach(n => list.append(new Option(n)));
+    input.oninput = () => {
+      out.textContent = '';
+      const q = input.value.trim().toLowerCase();
+      if (!q) return;
+      const found = names.filter(n => n.toLowerCase().includes(q));
+      if (!found.length) return out.append(make('div', 'No match in these documents.', 'page-card'));
+      found.slice(0, 5).forEach(n => {
+        const item = make('div', null, 'page-card');
+        const near = links.filter(l => l.a === n || l.b === n).map(l => l.a === n ? l.b : l.a);
+        item.append(make('strong', n), make('p', 'Linked to: ' + (near.join(', ') || 'nothing yet')));
+        CINASMentions(n).slice(0, 5).forEach(t => item.append(make('p', t)));
+        out.append(item);
+      });
+    };
+    card.append(input, list); box.append(card, out);
+  }
+  return { path, leads, report, search };
 })();
