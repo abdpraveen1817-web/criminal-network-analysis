@@ -146,6 +146,19 @@ window.CINASMentions=name=>{
   return e?blocks.filter(b=>[...e.variants].some(v=>rx(v).test(b.text))).map(b=>b.doc+': '+b.text.slice(0,240)):[];
 };
 
+// Keeps the case on this device across refreshes
+let clearing=false;
+function save(){
+  if(clearing)return;
+  try{localStorage.setItem('cinas-case',JSON.stringify({blocks,files,ents:[...ents].map(([k,e])=>[k,{...e,variants:[...e.variants]}])}))}
+  catch(e){say('Case is too large to save on this device')}
+}
+try{
+  const s=JSON.parse(localStorage.getItem('cinas-case'));
+  if(s){blocks.push(...s.blocks);files.push(...s.files);s.ents.forEach(([k,e])=>ents.set(k,{...e,variants:new Set(e.variants)}))}
+}catch(e){console.error(e)}
+addEventListener('pagehide',save);
+window.CINASClear=()=>{clearing=true;['cinas-case','cinas-verdicts','cinas-chat'].forEach(k=>localStorage.removeItem(k));location.reload()};
 window.CINASPassages=()=>blocks.map(b=>({doc:b.doc,page:b.page,text:b.text}));
 
 // Upload status box: stays on screen until closed
@@ -186,7 +199,7 @@ async function load(list,listEl,done){
     }catch(err){console.error(err);status(f.name,'❌ Failed');alert(`Could not read ${f.name}: ${err.message}`)}
   }
   if(listEl.isConnected){CINASIngest.renderFileList(listEl,files);done?.()}
-  CINASApp.updateStats();say('Finished. Check the extracted names.');
+  save();CINASApp.updateStats();say('Finished. Check the extracted names.');
 }
 
 Object.assign(CINASIngest,{
