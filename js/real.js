@@ -146,24 +146,44 @@ window.CINASMentions=name=>{
   return e?blocks.filter(b=>[...e.variants].some(v=>rx(v).test(b.text))).map(b=>b.doc+': '+b.text.slice(0,240)):[];
 };
 
+window.CINASPassages=()=>blocks.map(b=>({doc:b.doc,page:b.page,text:b.text}));
+
+// Upload status box: stays on screen until closed
+function status(name,msg){
+  let box=document.getElementById('upload-status');
+  if(!box){
+    box=el('div');box.id='upload-status';box.setAttribute('role','status');
+    box.style.cssText='position:fixed;right:16px;bottom:16px;z-index:9999;width:320px;max-width:calc(100% - 32px);max-height:40vh;overflow:auto;background:#14283b;color:#fff;border-radius:8px;padding:12px;font-size:13px';
+    const x=el('button','Close');x.onclick=()=>box.remove();x.style.cssText='float:right;cursor:pointer';
+    box.append(x,el('strong','Uploads'));document.body.append(box);
+  }
+  let row=[...box.querySelectorAll('div')].find(r=>r.dataset.name===name);
+  if(!row){row=el('div');row.dataset.name=name;row.style.marginTop='8px';box.append(row)}
+  row.textContent=name+': '+msg;
+}
+
 async function load(list,listEl,done){
+  for(const f of list)status(f.name,'⏳ Waiting');
   for(const f of list){
     try{
+      status(f.name,'⏳ Reading file…');
       const buf=await f.arrayBuffer();
       const hash=[...new Uint8Array(await crypto.subtle.digest('SHA-256',buf))].map(x=>x.toString(16).padStart(2,'0')).join('');
-      if(files.some(d=>d.hash===hash))continue;
+      if(files.some(d=>d.hash===hash)){status(f.name,'✅ Already uploaded');continue}
       say('Reading '+clean(f.name));
       const isPdf=/\.pdf$/i.test(f.name), isCsv=/\.csv$/i.test(f.name), isImg=/\.(png|jpe?g)$/i.test(f.name);
       if(!isPdf&&!isCsv&&!isImg&&!/\.txt$/i.test(f.name))throw new Error('Use PDF, CSV, TXT or an image. Save Excel files as CSV.');
       const pages=isPdf?await readPdf(buf,clean(f.name)):isImg?[await ocr(f)]:[(await f.text()).replace(/\r/g,'')];
       for(const [i,t] of pages.entries()){
+        status(f.name,`⏳ Finding names, page ${i+1} of ${pages.length}…`);
         extract(t);addBlocks(t,clean(f.name),i+1,isCsv);
         if(!isCsv){try{await aiNames(t)}catch(err){console.error(err);say('Name model unavailable, using rules only')}}
       }
       files.push({id:'f'+files.length+Date.now(),name:clean(f.name),type:f.name.split('.').pop().toUpperCase(),
         size:(f.size/1024).toFixed(1)+' KB',icon:'📄',iconClass:'pdf',hash,uploadedAt:new Date().toISOString(),processed:true});
       await CINASAudit.record('FILE_UPLOAD',{filename:clean(f.name),hash});
-    }catch(err){console.error(err);alert(`Could not read ${f.name}: ${err.message}`)}
+      status(f.name,`✅ Completed (${pages.length} page${pages.length>1?'s':''})`);
+    }catch(err){console.error(err);status(f.name,'❌ Failed');alert(`Could not read ${f.name}: ${err.message}`)}
   }
   if(listEl.isConnected){CINASIngest.renderFileList(listEl,files);done?.()}
   CINASApp.updateStats();say('Finished. Check the extracted names.');
